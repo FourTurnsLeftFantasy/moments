@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111317">
+<title>Loudest Moments</title>
+<style>
+  :root {
+    --bg: #111317; --panel: #1c1f26; --line: #2c313b; --text: #f1f2f4; --dim: #a0a6b2;
+    --keep: #35d08a; --archive: #f0a04b; --accent: #7aa8ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 17px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font: inherit; color: inherit; border: 0; border-radius: 16px; background: var(--panel);
+    min-height: 56px; padding: 0 20px; cursor: pointer; touch-action: manipulation; }
+  button:active { filter: brightness(1.25); }
+  button:disabled { opacity: .35; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #progress { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #listBtn { min-height: 44px; border: 1px solid var(--line); }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 0 18px 14px; }
+  .view { display: none; width: 100%; flex: 1; min-height: 0; flex-direction: column; align-items: center; }
+  .view.on { display: flex; }
+
+  /* Card: sized so the whole thing fits an iPad screen in either orientation. */
+  #card { width: min(100%, 980px, calc((100vh - 330px) * 16 / 9)); min-width: min(100%, 300px);
+    background: var(--panel); border-radius: 22px; overflow: hidden; position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45); will-change: transform; }
+  #card.fly { transition: transform .22s ease-in, opacity .22s ease-in; }
+  #card.back { transition: transform .18s ease-out; }
+  #stage { position: relative; aspect-ratio: 16 / 9; background: #000; }
+  #stage iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #fallback { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; background: #000; padding: 20px; text-align: center; }
+  #fallback.on { display: flex; }
+  #grip { padding: 14px 18px 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  #title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #meta { display: flex; gap: 10px; align-items: center; margin-top: 8px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .chip { background: #2a2f3a; color: var(--text); border-radius: 999px; padding: 2px 12px; font-size: 14px; }
+  #hint { margin-left: auto; font-size: 14px; }
+  .stamp { position: absolute; top: 18px; padding: 6px 16px; border-radius: 12px; font-weight: 800; letter-spacing: .08em;
+    font-size: 22px; opacity: 0; pointer-events: none; border: 3px solid; background: rgba(0,0,0,.55); z-index: 2; }
+  #stampKeep { right: 18px; color: var(--keep); transform: rotate(8deg); }
+  #stampArchive { left: 18px; color: var(--archive); transform: rotate(-8deg); }
+
+  #actions { width: min(100%, 980px, calc((100vh - 330px) * 16 / 9)); min-width: min(100%, 300px); display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 12px; margin-top: 14px; }
+  #archiveBtn { background: #3a2a17; color: var(--archive); font-weight: 700; min-height: 68px; }
+  #keepBtn { background: #143626; color: var(--keep); font-weight: 700; min-height: 68px; }
+  #extras { width: min(100%, 980px, calc((100vh - 330px) * 16 / 9)); min-width: min(100%, 300px); display: flex; gap: 12px; margin-top: 12px; }
+  #extras button { flex: 1; min-height: 48px; background: transparent; border: 1px solid var(--line); color: var(--dim); }
+
+  #empty, #done { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .sheet { width: min(100%, 760px); padding: 8px 0 30px; }
+  .sheet h2 { margin: 18px 0 8px; font-size: 20px; }
+  .sheet p { color: var(--dim); margin: 6px 0 14px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .row .what { flex: 1; min-width: 0; }
+  .row .what b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .row .what span { color: var(--dim); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .row a { color: var(--accent); text-decoration: none; padding: 12px 6px; white-space: nowrap; }
+  .row button { min-height: 44px; padding: 0 14px; font-size: 15px; border: 1px solid var(--line); background: transparent; color: var(--dim); }
+  .primary { background: var(--keep); color: #06200f; font-weight: 700; width: 100%; margin: 6px 0; }
+  .secondary { width: 100%; margin: 6px 0; border: 1px solid var(--line); background: transparent; }
+  textarea { width: 100%; min-height: 150px; margin-top: 10px; background: #0b0c0f; color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; display: none; }
+  input[type=file] { display: none; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #2f3542; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { #card.fly, #card.back { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="deckName">Loudest Moments</h1>
+  <span id="progress"></span>
+  <button id="listBtn" hidden>Keeps <span id="keepCount">0</span></button>
+</header>
+
+<main>
+  <section id="empty" class="view">
+    <div class="sheet">
+      <h2>No deck yet</h2>
+      <p>Open the link you were sent, or choose the deck file you were sent.</p>
+      <button class="primary" id="pickBtn">Choose deck file</button>
+      <input type="file" id="file" accept=".json,application/json">
+      <p id="loadError" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="deck" class="view">
+    <div id="card">
+      <div class="stamp" id="stampKeep">KEEP</div>
+      <div class="stamp" id="stampArchive">ARCHIVE</div>
+      <div id="stage">
+        <div id="player"></div>
+        <div id="fallback">
+          <div>This clip can't play here.</div>
+          <button class="primary" id="fallbackOpen" style="width:auto">Open in YouTube</button>
+        </div>
+      </div>
+      <div id="grip">
+        <div id="title"></div>
+        <div id="meta"><span class="chip" id="why"></span><span id="range"></span><span id="hint">Swipe here ← →</span></div>
+      </div>
+    </div>
+    <div id="actions">
+      <button id="archiveBtn" aria-label="Archive this clip">← Archive</button>
+      <button id="undoBtn" aria-label="Undo last choice">Undo</button>
+      <button id="replayBtn" aria-label="Replay this clip">Replay</button>
+      <button id="keepBtn" aria-label="Keep this clip">Keep →</button>
+    </div>
+    <div id="extras">
+      <button id="openBtn">Open in YouTube</button>
+    </div>
+  </section>
+
+  <section id="done" class="view">
+    <div class="sheet">
+      <h2 id="doneTitle">All done</h2>
+      <p id="doneNote"></p>
+      <button class="primary" id="shareBtn">Share my keeps</button>
+      <button class="secondary" id="resumeBtn">Keep swiping</button>
+      <textarea id="shareText" readonly aria-label="Your keeps as links"></textarea>
+      <h2>Keeps</h2>
+      <div id="keepList"></div>
+      <h2>Archive</h2>
+      <div id="archiveList"></div>
+      <p style="margin-top:26px"><button class="secondary" id="resetBtn">Start this deck over</button></p>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* deck-codec */
+var VIDEO_ID = /^[\w-]{11}$/;
+function cleanMoment(id, start, end, title, why) {
+  start = Number(start); end = Number(end);
+  if (typeof id !== 'string' || !VIDEO_ID.test(id) || !(end > start) || !(start >= 0)) throw new Error('Deck has a bad moment.');
+  return { id: id, start: start, end: end, title: String(title == null ? '' : title), why: String(why == null ? '' : why) };
+}
+/* A deck file: { v, name, moments: [{ id, start, end, title, why }] } */
+function readDeck(o) {
+  if (!o || o.v !== 1 || !Array.isArray(o.moments)) throw new Error('Not a deck.');
+  if (o.moments.length > 2000) throw new Error('Deck is too long.');
+  return { v: 1, name: String(o.name == null ? '' : o.name),
+    moments: o.moments.map(function (m) { return cleanMoment(m.id, m.start, m.end, m.title, m.why); }) };
+}
+/* The compact form after #d= in a link: { v, n, t: [titles], m: [[id, start, end, titleIndex, why]] } */
+function unpackLink(data) {
+  var bin = atob(data.replace(/-/g, '+').replace(/_/g, '/'));
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  var p = JSON.parse(new TextDecoder().decode(bytes));
+  if (!p || p.v !== 1 || !Array.isArray(p.m)) throw new Error('Not a deck.');
+  return readDeck({ v: 1, name: p.n, moments: p.m.map(function (r) {
+    return { id: r[0], start: r[1], end: r[2], title: (p.t || [])[r[3]], why: r[4] };
+  }) });
+}
+/* end-deck-codec */
+
+// Everything stays on this device. The only thing this page loads from the
+// internet is the YouTube player. No tracking, no other requests.
+var $ = function (id) { return document.getElementById(id); };
+var deck = null, decisions = [], history_ = [], idx = 0, storeKey = '';
+var player = null, playerReady = false, pending = null, apiAsked = false;
+
+function fmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+}
+function link(m) { return 'https://youtu.be/' + m.id + '?t=' + Math.floor(m.start); }
+function toast(text) {
+  $('toast').textContent = text; $('toast').classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(function () { $('toast').classList.remove('on'); }, 1800);
+}
+function show(view) {
+  ['empty', 'deck', 'done'].forEach(function (v) { $(v).classList.toggle('on', v === view); });
+}
+function hashOf(text) {
+  var h = 5381;
+  for (var i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+function save() {
+  try { localStorage.setItem(storeKey, JSON.stringify({ d: decisions, h: history_ })); } catch (e) { /* private mode */ }
+}
+function count(kind) { return decisions.filter(function (d) { return d === kind; }).length; }
+function left() { return decisions.filter(function (d) { return !d; }).length; }
+
+function useDeck(d) {
+  deck = d;
+  storeKey = 'lm:' + hashOf(JSON.stringify(d));
+  decisions = d.moments.map(function () { return null; });
+  history_ = [];
+  try {
+    var saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+    if (saved && Array.isArray(saved.d) && saved.d.length === decisions.length) { decisions = saved.d; history_ = saved.h || []; }
+  } catch (e) { /* ignore */ }
+  $('deckName').textContent = d.name || 'Loudest Moments';
+  $('listBtn').hidden = false;
+  console.log('[swipe] deck loaded moments=' + d.moments.length);
+  idx = decisions.indexOf(null);
+  if (idx < 0) showDone(); else showCard();
+}
+
+// ---- player -------------------------------------------------------------
+function loadApi() {
+  if (apiAsked) return;
+  apiAsked = true;
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { showFallback(); };
+  document.head.appendChild(s);
+}
+window.onYouTubeIframeAPIReady = function () { if (pending) play(pending); };
+function play(m) {
+  pending = m;
+  $('fallback').classList.remove('on');
+  if (!window.YT || !window.YT.Player) return loadApi();
+  if (!player) {
+    player = new YT.Player('player', {
+      videoId: m.id, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, enablejsapi: 1, origin: location.origin,
+        start: Math.floor(m.start), end: Math.ceil(m.end), autoplay: 1 },
+      events: {
+        onReady: function () { playerReady = true; console.log('[swipe] player ready'); },
+        onStateChange: function (e) { console.log('[swipe] state ' + e.data); },
+        onError: function (e) { console.log('[swipe] error ' + e.data); showFallback(); }
+      }
+    });
+  } else if (playerReady) {
+    // Reusing one player lets later clips start by themselves after the first tap.
+    player.loadVideoById({ videoId: m.id, startSeconds: m.start, endSeconds: m.end });
+  }
+}
+function showFallback() { $('fallback').classList.add('on'); }
+function stopPlayer() { try { if (playerReady) player.stopVideo(); } catch (e) { /* ignore */ } }
+
+// ---- deck view ----------------------------------------------------------
+function renderHeader() {
+  var total = deck.moments.length;
+  $('progress').textContent = (total - left()) + ' of ' + total;
+  $('keepCount').textContent = count('keep');
+  $('undoBtn').disabled = history_.length === 0;
+}
+function showCard() {
+  var m = deck.moments[idx];
+  show('deck');
+  var card = $('card');
+  card.classList.remove('fly', 'back');
+  card.style.transform = ''; card.style.opacity = '';
+  $('stampKeep').style.opacity = 0; $('stampArchive').style.opacity = 0;
+  $('title').textContent = m.title || 'Untitled clip';
+  $('why').textContent = m.why || 'moment';
+  $('range').textContent = fmt(m.start) + ' – ' + fmt(m.end);
+  renderHeader();
+  play(m);
+}
+function nextIndex() {
+  for (var k = 1; k <= decisions.length; k++) {
+    var i = (idx + k) % decisions.length;
+    if (!decisions[i]) return i;
+  }
+  return -1;
+}
+function decide(kind) {
+  if (!deck || !$('deck').classList.contains('on')) return;
+  decisions[idx] = kind;
+  history_.push(idx);
+  save();
+  console.log('[swipe] ' + kind + ' ' + idx);
+  var card = $('card');
+  card.classList.add('fly');
+  card.style.transform = 'translateX(' + (kind === 'keep' ? 120 : -120) + '%) rotate(' + (kind === 'keep' ? 14 : -14) + 'deg)';
+  card.style.opacity = 0;
+  var next = nextIndex();
+  setTimeout(function () {
+    if (next < 0) showDone(); else { idx = next; showCard(); }
+  }, 230);
+}
+function undo() {
+  if (!history_.length) return;
+  idx = history_.pop();
+  decisions[idx] = null;
+  save();
+  showCard();
+  toast('Undone');
+}
+
+// Swipe on the panel under the video (touches on the video belong to YouTube).
+(function () {
+  var grip = $('grip'), card = $('card'), startX = 0, dx = 0, dragging = false;
+  grip.addEventListener('pointerdown', function (e) {
+    dragging = true; startX = e.clientX; dx = 0;
+    card.classList.remove('fly', 'back');
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 28 + 'deg)';
+    $('stampKeep').style.opacity = Math.max(0, Math.min(1, dx / 110));
+    $('stampArchive').style.opacity = Math.max(0, Math.min(1, -dx / 110));
+  });
+  function end() {
+    if (!dragging) return;
+    dragging = false;
+    if (dx > 110) decide('keep');
+    else if (dx < -110) decide('archive');
+    else {
+      card.classList.add('back'); card.style.transform = '';
+      $('stampKeep').style.opacity = 0; $('stampArchive').style.opacity = 0;
+    }
+  }
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+})();
+
+// ---- lists and sharing --------------------------------------------------
+function row(i, kind) {
+  var m = deck.moments[i];
+  var el = document.createElement('div'); el.className = 'row';
+  var what = document.createElement('div'); what.className = 'what';
+  var b = document.createElement('b'); b.textContent = m.title || 'Untitled clip';
+  var span = document.createElement('span'); span.textContent = fmt(m.start) + ' – ' + fmt(m.end) + (m.why ? ' · ' + m.why : '');
+  what.appendChild(b); what.appendChild(span);
+  var a = document.createElement('a'); a.href = link(m); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open';
+  var move = document.createElement('button');
+  move.textContent = kind === 'keep' ? 'Archive' : 'Keep';
+  move.onclick = function () { decisions[i] = kind === 'keep' ? 'archive' : 'keep'; save(); showDone(); };
+  el.appendChild(what); el.appendChild(a); el.appendChild(move);
+  return el;
+}
+function keepsText() {
+  var lines = [(deck.name || 'Loudest Moments') + ': my keeps'];
+  deck.moments.forEach(function (m, i) { if (decisions[i] === 'keep') lines.push(link(m)); });
+  return lines.join('\n');
+}
+function showDone() {
+  stopPlayer();
+  show('done');
+  renderHeader();
+  var remaining = left(), keeps = count('keep');
+  $('doneTitle').textContent = remaining ? 'Your picks so far' : 'All done';
+  $('doneNote').textContent = keeps + ' kept, ' + count('archive') + ' archived' + (remaining ? ', ' + remaining + ' still to go.' : '. Send your keeps back with the button below.');
+  $('resumeBtn').style.display = remaining ? '' : 'none';
+  $('shareBtn').disabled = keeps === 0;
+  $('shareText').style.display = 'none';
+  var kl = $('keepList'), al = $('archiveList');
+  kl.textContent = ''; al.textContent = '';
+  decisions.forEach(function (d, i) { if (d === 'keep') kl.appendChild(row(i, 'keep')); if (d === 'archive') al.appendChild(row(i, 'archive')); });
+  if (!kl.children.length) kl.textContent = 'Nothing kept yet.';
+  if (!al.children.length) al.textContent = 'Nothing archived.';
+}
+function share() {
+  var text = keepsText();
+  var box = $('shareText'); box.value = text; box.style.display = 'block';
+  if (navigator.share) {
+    navigator.share({ text: text }).catch(function () { /* cancelled */ });
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it into a message.'); }, function () { box.select(); });
+  } else { box.select(); }
+}
+
+// ---- wiring -------------------------------------------------------------
+$('keepBtn').onclick = function () { decide('keep'); };
+$('archiveBtn').onclick = function () { decide('archive'); };
+$('undoBtn').onclick = undo;
+$('replayBtn').onclick = function () { if (deck) play(deck.moments[idx]); };
+$('openBtn').onclick = $('fallbackOpen').onclick = function () { if (deck) window.open(link(deck.moments[idx]), '_blank', 'noopener'); };
+$('listBtn').onclick = function () { if (deck) { if ($('done').classList.contains('on') && left()) { idx = decisions.indexOf(null); showCard(); } else showDone(); } };
+$('resumeBtn').onclick = function () { idx = decisions.indexOf(null); if (idx >= 0) showCard(); };
+$('shareBtn').onclick = share;
+$('resetBtn').onclick = function () {
+  if (!confirm('Clear your choices for this deck and start over?')) return;
+  decisions = decisions.map(function () { return null; }); history_ = []; save(); idx = 0; showCard();
+};
+$('pickBtn').onclick = function () { $('file').click(); };
+$('file').onchange = function () {
+  var f = this.files[0]; if (!f) return;
+  f.text().then(function (t) { useDeck(readDeck(JSON.parse(t))); }).catch(function (e) { $('loadError').textContent = 'That file is not a deck (' + e.message + ').'; });
+};
+document.addEventListener('keydown', function (e) {
+  if (!deck || !$('deck').classList.contains('on')) return;
+  if (e.key === 'ArrowRight') decide('keep');
+  else if (e.key === 'ArrowLeft') decide('archive');
+  else if (e.key === 'z' || e.key === 'Backspace') undo();
+  else if (e.key === 'r') play(deck.moments[idx]);
+});
+
+(function start() {
+  var m = location.hash.match(/[#&]d=([A-Za-z0-9_-]+)/);
+  if (!m) return show('empty');
+  try { useDeck(unpackLink(m[1])); }
+  catch (e) { show('empty'); $('loadError').textContent = 'This link could not be read (' + e.message + '). Ask for the deck file instead.'; }
+})();
+</script>
+</body>
+</html>
