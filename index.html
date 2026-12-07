@@ -40,7 +40,8 @@
   #card.fly { transition: transform .22s ease-in, opacity .22s ease-in; }
   #card.back { transition: transform .18s ease-out; }
   #stage { position: relative; aspect-ratio: 16 / 9; background: #000; }
-  #stage iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tplayer { display: none; }
+  #stage iframe, #player, #tplayer { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   #fallback { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
     justify-content: center; gap: 14px; background: #000; padding: 20px; text-align: center; }
   #fallback.on { display: flex; }
@@ -152,6 +153,7 @@
       <div class="stamp" id="stampArchive">ARCHIVE</div>
       <div id="stage">
         <div id="player"></div>
+        <div id="tplayer"></div>
         <div id="fallback">
           <div>This clip can't play here.</div>
           <button class="primary" id="fallbackOpen" style="width:auto">Open in YouTube</button>
@@ -191,7 +193,7 @@
 <script>
 'use strict';
 /* deck-codec */
-var VIDEO_ID = /^[\w-]{11}$/;
+var VIDEO_ID = /^(?:[\w-]{11}|tw:\d{6,12})$/;
 function cleanMoment(id, start, end, title, why) {
   start = Number(start); end = Number(end);
   if (typeof id !== 'string' || !VIDEO_ID.test(id) || !(end > start) || !(start >= 0)) throw new Error('Deck has a bad moment.');
@@ -217,19 +219,28 @@ function unpackLink(data) {
 }
 /* end-deck-codec */
 
-// Everything stays on this device. The only thing this page loads from the
-// internet is the YouTube player. No tracking, no other requests.
+// Everything stays on this device. The only things this page loads from the
+// internet are the YouTube player and, for Twitch clips, the Twitch player. No tracking, no other requests.
 var $ = function (id) { return document.getElementById(id); };
 var deck = null, decisions = [], history_ = [], idx = 0, storeKey = '';
 var player = null, playerReady = false, pending = null, apiAsked = false;
 var loadedId = '', endAt = null, armAt = 0;
+var tw = null, twReady = false, twLoaded = '', twAsked = false, twPlaying = false;
 
 function fmt(sec) {
   sec = Math.max(0, Math.floor(sec));
   var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
 }
-function link(m) { return 'https://youtu.be/' + m.id + '?t=' + Math.floor(m.start); }
+function isTwitch(m) { return m.id.indexOf('tw:') === 0; }
+function hms(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return Math.floor(sec / 3600) + 'h' + Math.floor((sec % 3600) / 60) + 'm' + (sec % 60) + 's';
+}
+function link(m) {
+  if (isTwitch(m)) return 'https://www.twitch.tv/videos/' + m.id.slice(3) + '?t=' + hms(m.start);
+  return 'https://youtu.be/' + m.id + '?t=' + Math.floor(m.start);
+}
 function toast(text) {
   $('toast').textContent = text; $('toast').classList.add('on');
   clearTimeout(toast.t); toast.t = setTimeout(function () { $('toast').classList.remove('on'); }, 1800);
@@ -280,6 +291,9 @@ function play(m) {
   // the next clip of the same video start with a quick jump instead of a reload.
   endAt = m.end; armAt = Date.now() + 800;
   $('fallback').classList.remove('on');
+  if (isTwitch(m)) return playTwitch(m);
+  try { if (twReady) tw.pause(); } catch (e) { /* ignore */ }
+  $('tplayer').style.display = 'none'; $('player').style.display = '';
   if (!window.YT || !window.YT.Player) return loadApi();
   if (!player) {
     player = new YT.Player('player', {
@@ -301,8 +315,46 @@ function play(m) {
     else { loadedId = m.id; player.loadVideoById({ videoId: m.id, startSeconds: m.start }); }
   }
 }
+// Twitch past broadcasts play in Twitch's own embedded player, reused the same way.
+function playTwitch(m) {
+  try { if (playerReady) player.pauseVideo(); } catch (e) { /* ignore */ }
+  $('player').style.display = 'none'; $('tplayer').style.display = 'block';
+  if (!window.Twitch || !window.Twitch.Player) {
+    if (twAsked) return;
+    twAsked = true;
+    var s = document.createElement('script');
+    s.src = 'https://player.twitch.tv/js/embed/v1.js';
+    s.onload = function () { if (pending && isTwitch(pending)) play(pending); };
+    s.onerror = function () { showFallback(); };
+    document.head.appendChild(s);
+    return;
+  }
+  if (!tw) {
+    twLoaded = m.id;
+    tw = new Twitch.Player('tplayer', { video: m.id.slice(3), parent: [location.hostname], width: '100%', height: '100%',
+      autoplay: true, time: hms(Math.max(1, m.start)) });
+    tw.addEventListener(Twitch.Player.READY, function () {
+      twReady = true; console.log('[swipe] twitch ready');
+      if (pending && pending !== m && isTwitch(pending)) play(pending);
+    });
+    tw.addEventListener(Twitch.Player.PLAYING, function () { twPlaying = true; console.log('[swipe] state 1'); });
+    tw.addEventListener(Twitch.Player.PAUSE, function () { twPlaying = false; });
+    tw.addEventListener(Twitch.Player.ENDED, function () { twPlaying = false; });
+  } else if (twReady) {
+    if (m.id === twLoaded) { tw.seek(m.start); tw.play(); }
+    else { twLoaded = m.id; tw.setVideo(m.id.slice(3), m.start); tw.play(); }
+  }
+}
 setInterval(function () {
-  if (endAt == null || !playerReady || Date.now() < armAt) return;
+  if (endAt == null || Date.now() < armAt) return;
+  if (pending && isTwitch(pending)) {
+    try {
+      var tt = twReady ? tw.getCurrentTime() : -1;
+      if (twPlaying && tt >= endAt && tt < endAt + 4) { endAt = null; tw.pause(); }
+    } catch (e) { /* player not ready */ }
+    return;
+  }
+  if (!playerReady) return;
   try {
     var t = player.getCurrentTime();
     // Only when playback crosses the end; a stale time just after a jump is ignored.
@@ -310,7 +362,11 @@ setInterval(function () {
   } catch (e) { /* player not ready */ }
 }, 150);
 function showFallback() { $('fallback').classList.add('on'); }
-function stopPlayer() { endAt = null; loadedId = ''; try { if (playerReady) player.stopVideo(); } catch (e) { /* ignore */ } }
+function stopPlayer() {
+  endAt = null; loadedId = '';
+  try { if (playerReady) player.stopVideo(); } catch (e) { /* ignore */ }
+  try { if (twReady) tw.pause(); } catch (e) { /* ignore */ }
+}
 
 // ---- deck view ----------------------------------------------------------
 function renderHeader() {
@@ -328,6 +384,8 @@ function showCard(alreadyPlaying) {
   $('stampKeep').style.opacity = 0; $('stampArchive').style.opacity = 0;
   $('title').textContent = m.title || 'Untitled clip';
   $('why').textContent = m.why || 'moment';
+  $('openBtn').textContent = isTwitch(m) ? 'Twitch' : 'YouTube';
+  $('fallbackOpen').textContent = isTwitch(m) ? 'Open on Twitch' : 'Open in YouTube';
   $('range').textContent = fmt(m.start) + ' – ' + fmt(m.end);
   renderHeader();
   if (alreadyPlaying !== true) play(m);
