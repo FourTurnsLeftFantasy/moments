@@ -12,7 +12,7 @@
     --bg: #111317; --panel: #1c1f26; --line: #2c313b; --text: #f1f2f4; --dim: #a0a6b2;
     --keep: #35d08a; --archive: #f0a04b; --accent: #7aa8ff;
     /* Vertical room everything except the video needs; the video takes the rest. */
-    --chrome: 290px; --maxw: 1100px; --gap: 12px;
+    --chrome: 290px; --maxw: 1100px; --gap: 12px; --tabs: 0px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
@@ -27,14 +27,23 @@
   header h1 { font-size: 18px; margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #progress { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   #listBtn { min-height: 44px; border: 1px solid var(--line); white-space: nowrap; }
+  /* One tab per video in the deck, plus All. Scrolls sideways when there are many. */
+  #tabs { display: none; gap: 8px; padding: 0 clamp(12px, 2.5vw, 24px) 10px; overflow-x: auto; scrollbar-width: none; flex: none; }
+  #tabs::-webkit-scrollbar { display: none; }
+  body.tabs { --tabs: 50px; }
+  body.tabs #tabs { display: flex; }
+  #tabs button { min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 15px; white-space: nowrap; flex: none;
+    background: transparent; border: 1px solid var(--line); color: var(--dim); }
+  #tabs button.on { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 700; }
+  #tabs button .n { opacity: .75; margin-left: 6px; font-variant-numeric: tabular-nums; }
   main { flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 0 clamp(10px, 2.5vw, 24px) 14px; }
   .view { display: none; width: 100%; flex: 1; min-height: 0; flex-direction: column; align-items: center; }
   .view.on { display: flex; }
   #deck { justify-content: center; }
 
   /* Tablet and laptop: the card is as large as the screen allows, with one row of buttons under it. */
-  #card, #actions { width: min(100%, var(--maxw), calc((100vh - var(--chrome)) * 16 / 9));
-    width: min(100%, var(--maxw), calc((100dvh - var(--chrome)) * 16 / 9)); min-width: min(100%, 280px); }
+  #card, #actions { width: min(100%, var(--maxw), calc((100vh - var(--chrome) - var(--tabs)) * 16 / 9));
+    width: min(100%, var(--maxw), calc((100dvh - var(--chrome) - var(--tabs)) * 16 / 9)); min-width: min(100%, 280px); }
   #card { background: var(--panel); border-radius: 22px; overflow: hidden; position: relative;
     box-shadow: 0 10px 40px rgba(0,0,0,.45); will-change: transform; }
   #card.fly { transition: transform .22s ease-in, opacity .22s ease-in; }
@@ -97,7 +106,7 @@
     #listBtn { min-height: 36px; padding: 0 14px; }
     main { padding-bottom: 8px; }
     #deck.on { display: grid; grid-template-columns: auto minmax(180px, 1fr); column-gap: 14px; align-items: center; justify-content: center; }
-    #card { width: min(66vw, calc((100vh - 128px) * 16 / 9)); width: min(66vw, calc((100dvh - 128px) * 16 / 9)); min-width: 0; border-radius: 16px; }
+    #card { width: min(66vw, calc((100vh - 128px - var(--tabs)) * 16 / 9)); width: min(66vw, calc((100dvh - 128px - var(--tabs)) * 16 / 9)); min-width: 0; border-radius: 16px; }
     #grip { padding: 8px 14px 10px; }
     #title { -webkit-line-clamp: 1; }
     #meta { margin-top: 4px; }
@@ -135,6 +144,7 @@
   <span id="progress"></span>
   <button id="listBtn" hidden>Keeps <span id="keepCount">0</span></button>
 </header>
+<nav id="tabs" aria-label="Videos in this deck"></nav>
 
 <main>
   <section id="empty" class="view">
@@ -223,6 +233,7 @@ function unpackLink(data) {
 // internet are the YouTube player and, for Twitch clips, the Twitch player. No tracking, no other requests.
 var $ = function (id) { return document.getElementById(id); };
 var deck = null, decisions = [], history_ = [], idx = 0, storeKey = '';
+var tab = null; // null = every video, otherwise the title of the video being swiped
 var player = null, playerReady = false, pending = null, apiAsked = false;
 var loadedId = '', endAt = null, armAt = 0;
 var tw = null, twReady = false, twLoaded = '', twAsked = false, twPlaying = false;
@@ -258,6 +269,38 @@ function save() {
 }
 function count(kind) { return decisions.filter(function (d) { return d === kind; }).length; }
 function left() { return decisions.filter(function (d) { return !d; }).length; }
+function inTab(i) { return tab === null || deck.moments[i].title === tab; }
+function leftIn(title) {
+  var n = 0;
+  deck.moments.forEach(function (m, i) { if (!decisions[i] && (title === null || m.title === title)) n++; });
+  return n;
+}
+function firstOpen() {
+  for (var i = 0; i < decisions.length; i++) if (!decisions[i] && inTab(i)) return i;
+  return -1;
+}
+function renderTabs() {
+  var titles = [];
+  deck.moments.forEach(function (m) { if (titles.indexOf(m.title) < 0) titles.push(m.title); });
+  var bar = $('tabs');
+  bar.textContent = '';
+  document.body.classList.toggle('tabs', titles.length > 1);
+  if (titles.length < 2) { tab = null; return; }
+  [null].concat(titles).forEach(function (t) {
+    var b = document.createElement('button');
+    b.textContent = t === null ? 'All' : (t || 'Untitled');
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = leftIn(t);
+    b.appendChild(n);
+    if (t === tab) b.className = 'on';
+    b.onclick = function () {
+      tab = t;
+      try { localStorage.setItem(storeKey + ':tab', JSON.stringify(t)); } catch (e) { /* private mode */ }
+      idx = firstOpen();
+      if (idx < 0) showDone(); else showCard();
+    };
+    bar.appendChild(b);
+  });
+}
 
 function useDeck(d) {
   deck = d;
@@ -271,7 +314,10 @@ function useDeck(d) {
   $('deckName').textContent = d.name || 'Loudest Moments';
   $('listBtn').hidden = false;
   console.log('[swipe] deck loaded moments=' + d.moments.length);
-  idx = decisions.indexOf(null);
+  tab = null;
+  try { tab = JSON.parse(localStorage.getItem(storeKey + ':tab') || 'null'); } catch (e) { /* ignore */ }
+  if (tab !== null && !d.moments.some(function (m) { return m.title === tab; })) tab = null;
+  idx = firstOpen();
   if (idx < 0) showDone(); else showCard();
 }
 
@@ -370,8 +416,9 @@ function stopPlayer() {
 
 // ---- deck view ----------------------------------------------------------
 function renderHeader() {
-  var total = deck.moments.length;
-  $('progress').textContent = (total - left()) + ' of ' + total;
+  var total = deck.moments.filter(function (m, i) { return inTab(i); }).length;
+  $('progress').textContent = (total - leftIn(tab)) + ' of ' + total;
+  renderTabs();
   $('keepCount').textContent = count('keep');
   $('undoBtn').disabled = history_.length === 0;
 }
@@ -393,7 +440,7 @@ function showCard(alreadyPlaying) {
 function nextIndex() {
   for (var k = 1; k <= decisions.length; k++) {
     var i = (idx + k) % decisions.length;
-    if (!decisions[i]) return i;
+    if (!decisions[i] && inTab(i)) return i;
   }
   return -1;
 }
@@ -418,6 +465,7 @@ function undo() {
   if (!history_.length) return;
   idx = history_.pop();
   decisions[idx] = null;
+  if (!inTab(idx)) tab = null;
   save();
   showCard();
   toast('Undone');
@@ -504,12 +552,12 @@ $('archiveBtn').onclick = function () { decide('archive'); };
 $('undoBtn').onclick = undo;
 $('replayBtn').onclick = function () { if (deck) play(deck.moments[idx]); };
 $('openBtn').onclick = $('fallbackOpen').onclick = function () { if (deck) window.open(link(deck.moments[idx]), '_blank', 'noopener'); };
-$('listBtn').onclick = function () { if (deck) { if ($('done').classList.contains('on') && left()) { idx = decisions.indexOf(null); showCard(); } else showDone(); } };
-$('resumeBtn').onclick = function () { idx = decisions.indexOf(null); if (idx >= 0) showCard(); };
+$('listBtn').onclick = function () { if (deck) { if ($('done').classList.contains('on') && leftIn(tab)) { idx = firstOpen(); showCard(); } else showDone(); } };
+$('resumeBtn').onclick = function () { if (firstOpen() < 0) tab = null; idx = firstOpen(); if (idx >= 0) showCard(); };
 $('shareBtn').onclick = share;
 $('resetBtn').onclick = function () {
   if (!confirm('Clear your choices for this deck and start over?')) return;
-  decisions = decisions.map(function () { return null; }); history_ = []; save(); idx = 0; showCard();
+  decisions = decisions.map(function () { return null; }); history_ = []; save(); idx = firstOpen(); showCard();
 };
 $('pickBtn').onclick = function () { $('file').click(); };
 $('file').onchange = function () {
