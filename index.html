@@ -264,8 +264,19 @@ function hashOf(text) {
   for (var i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
+// Choices are also remembered per clip, so a deck that grows (more videos added to the
+// same category) keeps the choices already made on its earlier clips.
+function clipKey(m) { return m.id + '@' + Math.round(m.start); }
+function readClips() {
+  try { return JSON.parse(localStorage.getItem('lm:clips') || '{}') || {}; } catch (e) { return {}; }
+}
 function save() {
-  try { localStorage.setItem(storeKey, JSON.stringify({ d: decisions, h: history_ })); } catch (e) { /* private mode */ }
+  try {
+    localStorage.setItem(storeKey, JSON.stringify({ d: decisions, h: history_ }));
+    var clips = readClips();
+    deck.moments.forEach(function (m, i) { if (decisions[i]) clips[clipKey(m)] = decisions[i]; else delete clips[clipKey(m)]; });
+    localStorage.setItem('lm:clips', JSON.stringify(clips));
+  } catch (e) { /* private mode */ }
 }
 function count(kind) { return decisions.filter(function (d) { return d === kind; }).length; }
 function left() { return decisions.filter(function (d) { return !d; }).length; }
@@ -310,7 +321,12 @@ function useDeck(d) {
   try {
     var saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
     if (saved && Array.isArray(saved.d) && saved.d.length === decisions.length) { decisions = saved.d; history_ = saved.h || []; }
+    else {
+      var clips = readClips();
+      decisions = d.moments.map(function (m) { var c = clips[clipKey(m)]; return c === 'keep' || c === 'archive' ? c : null; });
+    }
   } catch (e) { /* ignore */ }
+  save(); // also copies choices made before per-clip memory existed
   $('deckName').textContent = d.name || 'Loudest Moments';
   $('listBtn').hidden = false;
   console.log('[swipe] deck loaded moments=' + d.moments.length);
