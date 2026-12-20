@@ -117,6 +117,15 @@
     .stamp { font-size: 18px; top: 12px; }
   }
 
+  /* Why chips: one row under the buttons, for the clip just decided. */
+  #reasons { display: none; width: min(100%, var(--maxw)); margin-top: 12px; padding: 0 12px 12px; text-align: center; }
+  #reasons.on { display: block; }
+  #reasons p { margin: 0 0 8px; color: var(--dim); font-size: 14px; }
+  #reasons .list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #reasons button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; font-size: 15px; }
+  #reasons button.on { background: var(--accent); color: #0b1020; border-color: var(--accent); font-weight: 700; }
+  .btnrow { display: flex; gap: 12px; }
+  .btnrow button { flex: 1; }
   #empty, #done { overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .sheet { width: min(100%, 760px); padding: 8px 0 30px; }
   .sheet h2 { margin: 18px 0 8px; font-size: 20px; }
@@ -187,7 +196,10 @@
     <div class="sheet">
       <h2 id="doneTitle">All done</h2>
       <p id="doneNote"></p>
-      <button class="primary" id="shareBtn">Share my keeps</button>
+      <div class="btnrow">
+        <button class="primary" id="shareBtn">Share my keeps</button>
+        <button class="primary" id="feedbackBtn">Save feedback</button>
+      </div>
       <button class="secondary" id="resumeBtn">Keep swiping</button>
       <textarea id="shareText" readonly aria-label="Your keeps as links"></textarea>
       <h2>Keeps</h2>
@@ -197,6 +209,7 @@
       <p style="margin-top:26px"><button class="secondary" id="resetBtn">Start this deck over</button></p>
     </div>
   </section>
+  <div id="reasons"><p id="reasonsAsk"></p><div class="list" id="reasonList"></div></div>
 </main>
 <div id="toast" role="status"></div>
 
@@ -231,8 +244,29 @@ function unpackLink(data) {
 
 // Everything stays on this device. The only things this page loads from the
 // internet are the YouTube player and, for Twitch clips, the Twitch player. No tracking, no other requests.
+/* feedback */
+var REASONS = ['good moment', 'too quiet', 'nothing happens', 'cut off', 'wrong label', 'duplicate', 'other'];
+function feedbackFileName(name, date) {
+  var n = String(name || 'Moments').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'Moments';
+  var p = function (x) { return String(x).padStart(2, '0'); };
+  return 'moments-feedback-' + n + '-' + date.getFullYear() + '-' + p(date.getMonth() + 1) + '-' + p(date.getDate()) + '.json';
+}
+// One entry per decided clip; 'archive' is written as 'drop'. Same shape as packages/shared feedback.ts.
+// The reasons are keyed like clipKey() below: video id, '@', start rounded to whole seconds.
+function buildFeedback(deck, decisions, reasons) {
+  var entries = [];
+  deck.moments.forEach(function (m, i) {
+    if (decisions[i] !== 'keep' && decisions[i] !== 'archive') return;
+    entries.push({ id: m.id, start: m.start, label: m.why || 'moment', verdict: decisions[i] === 'keep' ? 'keep' : 'drop',
+      reason: String(reasons[m.id + '@' + Math.round(m.start)] || '').slice(0, 200) });
+  });
+  return { kind: 'moments-feedback', app: 'moments-feedback', v: 1, entries: entries };
+}
+/* end-feedback */
+
 var $ = function (id) { return document.getElementById(id); };
 var deck = null, decisions = [], history_ = [], idx = 0, storeKey = '';
+var lastIdx = -1; // the clip just decided, which the reason chips are about
 var tab = null; // null = every video, otherwise the title of the video being swiped
 var player = null, playerReady = false, pending = null, apiAsked = false;
 var loadedId = '', endAt = null, armAt = 0;
@@ -258,6 +292,7 @@ function toast(text) {
 }
 function show(view) {
   ['empty', 'deck', 'done'].forEach(function (v) { $(v).classList.toggle('on', v === view); });
+  renderReasons();
 }
 function hashOf(text) {
   var h = 5381;
@@ -269,6 +304,31 @@ function hashOf(text) {
 function clipKey(m) { return m.id + '@' + Math.round(m.start); }
 function readClips() {
   try { return JSON.parse(localStorage.getItem('lm:clips') || '{}') || {}; } catch (e) { return {}; }
+}
+function readReasons() {
+  try { return JSON.parse(localStorage.getItem('lm:reasons') || '{}') || {}; } catch (e) { return {}; }
+}
+function setReason(i, reason) {
+  try {
+    var r = readReasons(), k = clipKey(deck.moments[i]);
+    if (reason) r[k] = reason; else delete r[k];
+    localStorage.setItem('lm:reasons', JSON.stringify(r));
+  } catch (e) { /* private mode */ }
+}
+function renderReasons() {
+  var box = $('reasons');
+  var ok = deck && lastIdx >= 0 && decisions[lastIdx] && ($('deck').classList.contains('on') || $('done').classList.contains('on'));
+  box.classList.toggle('on', !!ok);
+  if (!ok) return;
+  var m = deck.moments[lastIdx], cur = readReasons()[clipKey(m)] || '';
+  $('reasonsAsk').textContent = (decisions[lastIdx] === 'keep' ? 'Kept' : 'Archived') + ' \u201c' + (m.title || 'Untitled clip') + '\u201d. Why? (optional)';
+  var list = $('reasonList'); list.textContent = '';
+  REASONS.forEach(function (r) {
+    var b = document.createElement('button');
+    b.textContent = r; b.className = r === cur ? 'on' : '';
+    b.onclick = function () { setReason(lastIdx, r === cur ? '' : r); renderReasons(); };
+    list.appendChild(b);
+  });
 }
 function save() {
   try {
@@ -314,7 +374,7 @@ function renderTabs() {
 }
 
 function useDeck(d) {
-  deck = d;
+  deck = d; lastIdx = -1;
   storeKey = 'lm:' + hashOf(JSON.stringify(d));
   decisions = d.moments.map(function () { return null; });
   history_ = [];
@@ -464,6 +524,8 @@ function decide(kind) {
   if (!deck || !$('deck').classList.contains('on')) return;
   decisions[idx] = kind;
   history_.push(idx);
+  lastIdx = idx;
+  setReason(idx, ''); // moving on without a chip leaves the reason empty
   save();
   console.log('[swipe] ' + kind + ' ' + idx);
   var card = $('card');
@@ -475,12 +537,14 @@ function decide(kind) {
   if (next >= 0) play(deck.moments[next]);
   setTimeout(function () {
     if (next < 0) showDone(); else { idx = next; showCard(true); }
+    renderReasons();
   }, 230);
 }
 function undo() {
   if (!history_.length) return;
   idx = history_.pop();
   decisions[idx] = null;
+  setReason(idx, ''); lastIdx = -1;
   if (!inTab(idx)) tab = null;
   save();
   showCard();
@@ -527,7 +591,7 @@ function row(i, kind) {
   var a = document.createElement('a'); a.href = link(m); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open';
   var move = document.createElement('button');
   move.textContent = kind === 'keep' ? 'Archive' : 'Keep';
-  move.onclick = function () { decisions[i] = kind === 'keep' ? 'archive' : 'keep'; save(); showDone(); };
+  move.onclick = function () { decisions[i] = kind === 'keep' ? 'archive' : 'keep'; setReason(i, ''); if (lastIdx === i) lastIdx = -1; save(); showDone(); };
   el.appendChild(what); el.appendChild(a); el.appendChild(move);
   return el;
 }
@@ -545,6 +609,7 @@ function showDone() {
   $('doneNote').textContent = keeps + ' kept, ' + count('archive') + ' archived' + (remaining ? ', ' + remaining + ' still to go.' : '. Send your keeps back with the button below.');
   $('resumeBtn').style.display = remaining ? '' : 'none';
   $('shareBtn').disabled = keeps === 0;
+  $('feedbackBtn').disabled = keeps + count('archive') === 0;
   $('shareText').style.display = 'none';
   var kl = $('keepList'), al = $('archiveList');
   kl.textContent = ''; al.textContent = '';
@@ -562,6 +627,16 @@ function share() {
   } else { box.select(); }
 }
 
+function saveFeedback() {
+  var file = buildFeedback(deck, decisions, readReasons());
+  var blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = feedbackFileName(deck.name, new Date());
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  toast('Feedback saved');
+}
+
 // ---- wiring -------------------------------------------------------------
 $('keepBtn').onclick = function () { decide('keep'); };
 $('archiveBtn').onclick = function () { decide('archive'); };
@@ -571,9 +646,10 @@ $('openBtn').onclick = $('fallbackOpen').onclick = function () { if (deck) windo
 $('listBtn').onclick = function () { if (deck) { if ($('done').classList.contains('on') && leftIn(tab)) { idx = firstOpen(); showCard(); } else showDone(); } };
 $('resumeBtn').onclick = function () { if (firstOpen() < 0) tab = null; idx = firstOpen(); if (idx >= 0) showCard(); };
 $('shareBtn').onclick = share;
+$('feedbackBtn').onclick = saveFeedback;
 $('resetBtn').onclick = function () {
   if (!confirm('Clear your choices for this deck and start over?')) return;
-  decisions = decisions.map(function () { return null; }); history_ = []; save(); idx = firstOpen(); showCard();
+  decisions = decisions.map(function () { return null; }); history_ = []; lastIdx = -1; save(); idx = firstOpen(); showCard();
 };
 $('pickBtn').onclick = function () { $('file').click(); };
 $('file').onchange = function () {
