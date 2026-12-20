@@ -4,5 +4,9 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "scripts": {
+    "deck": "node scripts/make-deck.mts",
+    "fixtures": "node scripts/make-fixtures.mts"
+  }
 }

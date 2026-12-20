@@ -6,4 +6,9 @@ The page loads nothing from the internet except the YouTube player. Decks travel
 
 ## Repo layout
 
-The repo is an npm-workspaces monorepo. Run `npm install` at the root. Workspaces live in `apps/*` and `packages/*` (none yet). The swipe page stays at the root as `index.html`.
+The repo is an npm-workspaces monorepo. Run `npm install` at the root. Workspaces live in `apps/*` and `packages/*`. The swipe page stays at the root as `index.html`.
+
+- `packages/analyzer` (`@loudest/analyzer`): loudness analysis and moment picking.
+- `packages/shared` (`@loudest/shared`): shared types and the deck link format.
+- `fixtures/synth.mts`: synthesised test audio. `npm run fixtures` writes the wav files and `expected.json` (not kept in git).
+- `scripts/`: `npm run deck` prints a share link for `scripts/sample-deck.json` (or `npm run deck -- <deck.json> <page url>`); `npm run repick` and the other scripts are described at the top of each file.

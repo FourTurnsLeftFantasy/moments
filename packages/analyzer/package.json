@@ -1,0 +1,10 @@
+{
+  "name": "@loudest/analyzer",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript loudness analyzer. No Electron, no Node-only imports.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

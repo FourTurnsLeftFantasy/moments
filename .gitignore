@@ -3,5 +3,7 @@ dist
 dist-electron
 logs/
 fixtures/*.wav
+fixtures/*.mp4
+fixtures/expected.json
 apps/desktop/public/models/
 *.log
