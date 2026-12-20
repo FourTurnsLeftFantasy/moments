@@ -6,6 +6,8 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "concurrently -k -s first -n swipe,desktop \"node scripts/serve-swipe.mjs\" \"npm run dev -w apps/desktop\"",
+    "build": "node scripts/serve-swipe.mjs --check && npm run build -w apps/desktop",
     "test": "vitest run",
     "deck": "node scripts/make-deck.mts",
     "fixtures": "node scripts/make-fixtures.mts"
