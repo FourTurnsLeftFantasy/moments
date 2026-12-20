@@ -1,6 +1,8 @@
 # Verify
 
-Start: desktop app: `npm run dev -w apps/desktop` (after `npm install` at the root); an Electron window titled "Loudest Moments" opens, served from `http://localhost:5173/`. The swipe page is the root `index.html`; open it in a browser (or the GitHub Pages address).
+Start: `npm install` then `npm run dev` at the repo root. It prints `[swipe] http://localhost:5180/` and opens the Electron window "Loudest Moments" (served from `http://localhost:5173/`). Ctrl+C closes both and frees port 5180. `npm run build` at the root checks that `index.html` exists, then builds the desktop app.
+
+- Swipe page: `http://localhost:5180/` in a browser while `npm run dev` runs shows the swipe page (the root `index.html`). Other paths return 404.
 
 - Desktop app window: the window shows the heading "Loudest Moments", "Scaffold (M0)…" and "Served from http://localhost:5173 · analyzer v…". The terminal prints `[main] window loaded url=http://localhost:5173/`.
 - Player test screen: `npm run phase0:player -w apps/desktop` opens a window headed "Phase 0 test 2: embedded player" with a text box, a "Start" button and a results table.
