@@ -1,0 +1,8 @@
+{
+  "name": "moments",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
