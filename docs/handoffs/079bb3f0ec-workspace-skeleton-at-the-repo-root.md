@@ -3,10 +3,10 @@
 Job 079bb3f0ec · epic emxv6mm40 · task t7
 
 ## What changed
-Added package.json (private, name moments, workspaces apps/* and packages/*) and .gitignore (node_modules/, dist/, dist-electron/, logs/, fixtures/*.wav, apps/desktop/public/models/, *.log). Added docs/VERIFY.md and a Repo layout section in README.md. index.html and .nojekyll were not touched.
+.gitignore: node_modules, dist and dist-electron no longer have trailing slashes, so they match whether or not the path exists or is a directory. The other rules are unchanged.
 
 ## Why
-First step of turning the repo into an npm-workspaces monorepo so the desktop app and scanner can move in later without touching the live swipe page.
+Pip's check failed because git check-ignore treats a missing path as a file, so the directory-only patterns node_modules/ and dist-electron/ matched nothing.
 
 ## Done when
 - `npm install` at the repo root exits 0.
@@ -15,24 +15,21 @@ First step of turning the repo into an npm-workspaces monorepo so the desktop ap
 - Nothing in C:\Users\adona\loudest-moments has changed (its file list and modified times are as before).
 
 ## Decisions
-- Me: workspaces globs apps/* and packages/*
-- Me: skipped .npmrc, because the write was refused as a sensitive file even after Shton said yes
-- Shton: approved creating package.json and .npmrc
+- Dropped the trailing slashes on node_modules, dist and dist-electron (me, following Pip's fix).
+- Ran npm install and git check-ignore (Shton approved).
+- Left index.html and .nojekyll alone (brief).
 
 ## Evidence
-- The project has no tests, so none were added
-- npm install and git check-ignore were not run because they need approval; the Tower and Pip checks still need to run them
-- git diff was not run; I only wrote package.json, .gitignore, README.md and docs/VERIFY.md and did not touch index.html or .nojekyll
-- C:\Users\adona\loudest-moments was not touched
+- git check-ignore -v node_modules dist-electron logs/x.log fixtures/x.wav apps/desktop/public/models/x printed a rule for every path.
+- npm install at the repo root: 'up to date, audited 1 package', 0 vulnerabilities, exit 0.
+- git status shows only .gitignore modified, plus an untracked package-lock.json that npm install created. index.html and .nojekyll are unchanged.
+- I did not touch C:\Users\adona\loudest-moments.
 
 ## Docs updated
-- README.md
-- docs/VERIFY.md
+- docs/VERIFY.md already describes these checks correctly, so I made no edit.
 
 ## Left open
-- npm install at the root exit code is unverified, and it will create package-lock.json, which is a lock file I may not edit
-- The git check-ignore result is unverified
-- No .npmrc exists; add it later if wanted
+- npm install created an untracked package-lock.json. Lock files are on the always-ask list and I didn't edit it by hand. Smith's code can commit or drop it as it sees fit.
 
 ## For the next task
-Move the desktop app into apps/desktop and the shared code into packages/*. Commit package-lock.json when npm install first generates it.
+Move the desktop app into apps/desktop and add the workspaces entry. The ignore rules for models and fixtures are already in place.

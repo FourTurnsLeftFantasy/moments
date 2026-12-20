@@ -1,6 +1,6 @@
-node_modules/
-dist/
-dist-electron/
+node_modules
+dist
+dist-electron
 logs/
 fixtures/*.wav
 apps/desktop/public/models/
