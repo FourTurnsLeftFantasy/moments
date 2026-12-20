@@ -7,6 +7,7 @@ Start: desktop app: `npm run dev -w apps/desktop` (after `npm install` at the ro
 - Desktop checks: `npm run typecheck -w apps/desktop` exits 0; `npm run build -w apps/desktop` exits 0 and creates `apps/desktop/dist` and `apps/desktop/dist-electron/main.cjs`.
 - Desktop files: `git ls-files apps/desktop` lists nothing under node_modules, dist, dist-electron or public/models.
 
+- Tests: `npm test` at the root exits 0 and reports "Test Files  8 passed (8)" (tests/ allowlist, deck, ebur128, phase0-levels, purity, plus the 3 analyzer test files). ebur128 shows as skipped if ffmpeg is not installed. Adding `fetch('https://example.com')` to `index.html` makes allowlist.test.ts fail; adding `import fs from 'node:fs'` to a file in `packages/analyzer/src` makes purity.test.ts fail (remove each after checking).
 - Workspace root: run `npm install` at the repo root. It finishes with no error.
 - Linked packages: `npm ls @loudest/analyzer @loudest/shared` lists both as `-> ./packages/...` (linked workspaces).
 - Share link: `npm run deck` with no arguments prints one line starting `https://fourturnsleftfantasy.github.io/moments/#d=`. Paste it in a browser to see the sample deck (10 cards).

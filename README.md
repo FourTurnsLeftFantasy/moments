@@ -16,7 +16,7 @@ Top-level pieces:
 - `packages/shared`: types and the deck link format used by both the app and the scripts.
 - `fixtures`: generated test audio.
 - `scripts`: small command-line tools such as the share-link maker.
-- `tests`: the place for repo-wide tests (none yet; the current tests sit beside the code in `packages/analyzer/src`).
+- `tests`: the repo-wide tests (allowlist, analyzer purity, deck format against the root `index.html`, ffmpeg loudness check, phase 0 level helpers). `npm test` at the root runs them and every `*.test.ts` in `packages/analyzer/src` through `vitest.config.mts`. The ffmpeg loudness test is skipped when ffmpeg is not installed.
 - `docs`: the build plan (`BUILD_PLAN.md`), progress log, Phase 0 results, `VERIFY.md` and the task handoffs.
 
 Details:

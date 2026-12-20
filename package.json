@@ -6,6 +6,7 @@
     "packages/*"
   ],
   "scripts": {
+    "test": "vitest run",
     "deck": "node scripts/make-deck.mts",
     "fixtures": "node scripts/make-fixtures.mts"
   }
