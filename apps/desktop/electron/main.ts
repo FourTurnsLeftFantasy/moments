@@ -128,7 +128,7 @@ async function createWindow(video = process.env.LM_VIDEO, slot = 0, slots = 1): 
   const win = new BrowserWindow({
     width: 1200,
     height: 900,
-    title: 'Loudest Moments',
+    title: 'Moments',
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

@@ -1,4 +1,4 @@
-# Loudest Moments
+# Moments
 
 Windows Electron app (TypeScript). Plays queued YouTube videos at 1x in the embedded player, records system audio as they play, finds loud moments and keyword hits, stores timestamps only, and lets the owner swipe the best moments.
 

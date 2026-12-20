@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#111317">
-<title>Loudest Moments</title>
+<title>Moments</title>
 <style>
   :root {
     --bg: #111317; --panel: #1c1f26; --line: #2c313b; --text: #f1f2f4; --dim: #a0a6b2;
@@ -140,7 +140,7 @@
 </head>
 <body>
 <header>
-  <h1 id="deckName">Loudest Moments</h1>
+  <h1 id="deckName">Moments</h1>
   <span id="progress"></span>
   <button id="listBtn" hidden>Keeps <span id="keepCount">0</span></button>
 </header>
@@ -327,7 +327,7 @@ function useDeck(d) {
     }
   } catch (e) { /* ignore */ }
   save(); // also copies choices made before per-clip memory existed
-  $('deckName').textContent = d.name || 'Loudest Moments';
+  $('deckName').textContent = d.name || 'Moments';
   $('listBtn').hidden = false;
   console.log('[swipe] deck loaded moments=' + d.moments.length);
   tab = null;
@@ -532,7 +532,7 @@ function row(i, kind) {
   return el;
 }
 function keepsText() {
-  var lines = [(deck.name || 'Loudest Moments') + ': my keeps'];
+  var lines = [(deck.name || 'Moments') + ': my keeps'];
   deck.moments.forEach(function (m, i) { if (decisions[i] === 'keep') lines.push(link(m)); });
   return lines.join('\n');
 }
