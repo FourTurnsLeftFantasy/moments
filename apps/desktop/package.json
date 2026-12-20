@@ -1,0 +1,60 @@
+{
+  "name": "@loudest/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Plays queued YouTube videos at 1x, listens, and finds the loudest moments. Stores timestamps only.",
+  "author": "Loudest Moments",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -s first -n vite,electron \"vite\" \"wait-on http-get://localhost:5173 && npm run build:electron && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "phase0:capture": "cross-env LM_PHASE0=capture npm run dev",
+    "phase0:capture:mute": "cross-env LM_PHASE0=capture LM_LOOPBACK=loopbackWithMute npm run dev",
+    "phase0:capture:window": "cross-env LM_PHASE0=capture LM_LOOPBACK=frame npm run dev",
+    "phase0:scan": "cross-env LM_PHASE0=scan LM_LOOPBACK=frame npm run dev",
+    "phase0:keywords": "cross-env LM_PHASE0=keywords LM_LOOPBACK=frame npm run dev",
+    "phase0:player": "cross-env LM_PHASE0=player npm run dev",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/main.cjs",
+    "build": "npm run typecheck && vite build && npm run build:electron",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "10.0.7",
+    "cross-env": "10.1.0",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vosk-browser": "0.0.8",
+    "wait-on": "9.5.1"
+  },
+  "build": {
+    "appId": "local.loudestmoments.app",
+    "productName": "Loudest Moments",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

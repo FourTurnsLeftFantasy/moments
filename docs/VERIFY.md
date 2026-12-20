@@ -1,6 +1,11 @@
 # Verify
 
-Start: there is no app to start yet. The swipe page is `index.html`; open it in a browser (or the GitHub Pages address).
+Start: desktop app: `npm run dev -w apps/desktop` (after `npm install` at the root); an Electron window titled "Loudest Moments" opens, served from `http://localhost:5173/`. The swipe page is the root `index.html`; open it in a browser (or the GitHub Pages address).
+
+- Desktop app window: the window shows the heading "Loudest Moments", "Scaffold (M0)…" and "Served from http://localhost:5173 · analyzer v…". The terminal prints `[main] window loaded url=http://localhost:5173/`.
+- Player test screen: `npm run phase0:player -w apps/desktop` opens a window headed "Phase 0 test 2: embedded player" with a text box, a "Start" button and a results table.
+- Desktop checks: `npm run typecheck -w apps/desktop` exits 0; `npm run build -w apps/desktop` exits 0 and creates `apps/desktop/dist` and `apps/desktop/dist-electron/main.cjs`.
+- Desktop files: `git ls-files apps/desktop` lists nothing under node_modules, dist, dist-electron or public/models.
 
 - Workspace root: run `npm install` at the repo root. It finishes with no error.
 - Linked packages: `npm ls @loudest/analyzer @loudest/shared` lists both as `-> ./packages/...` (linked workspaces).
