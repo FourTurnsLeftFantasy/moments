@@ -4,7 +4,22 @@ A single-page swipe deck. Open a deck link you were sent, swipe through the clip
 
 The page loads nothing from the internet except the YouTube player. Decks travel in the link itself (after the `#`), are never sent to this host, and choices are stored only on your own device.
 
+Moments stores timestamps only, never clip files, audio or video.
+
 ## Repo layout
+
+Top-level pieces:
+
+- `index.html` (repo root): the swipe page itself, a single file that opens in a browser or on GitHub Pages.
+- `apps/desktop`: the Electron desktop app that watches videos and finds the loud moments.
+- `packages/analyzer`: the loudness analysis and moment-picking code, plain TypeScript.
+- `packages/shared`: types and the deck link format used by both the app and the scripts.
+- `fixtures`: generated test audio.
+- `scripts`: small command-line tools such as the share-link maker.
+- `tests`: the place for repo-wide tests (none yet; the current tests sit beside the code in `packages/analyzer/src`).
+- `docs`: the build plan (`BUILD_PLAN.md`), progress log, Phase 0 results, `VERIFY.md` and the task handoffs.
+
+Details:
 
 The repo is an npm-workspaces monorepo. Run `npm install` at the root. Workspaces live in `apps/*` and `packages/*`. The swipe page stays at the root as `index.html`.
 

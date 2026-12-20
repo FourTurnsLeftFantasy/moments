@@ -14,3 +14,5 @@ Start: desktop app: `npm run dev -w apps/desktop` (after `npm install` at the ro
 - Ignore rules: `git check-ignore -v node_modules dist-electron logs/x.log fixtures/x.wav fixtures/x.mp4 fixtures/expected.json apps/desktop/public/models/x` prints a rule for each path.
 - No `phase2-swipe` folder exists in the repo; the sample deck lives in `scripts/sample-deck.json`.
 - Swipe page: `index.html` and `.nojekyll` are unchanged by this job.
+
+- Docs: `docs/` holds BUILD_PLAN.md, progress.md and phase0-results.md (copies of the old repo files; progress.md ends with a 2026-12-20 entry about the move). `CLAUDE.md` at the root has Never do, Always do, Commands (`npm run dev`, `npm test`, `npm run build`, `npm run dist` from the repo root). README.md lists apps/desktop, packages/analyzer, packages/shared, fixtures, scripts, tests, docs and the root index.html.
