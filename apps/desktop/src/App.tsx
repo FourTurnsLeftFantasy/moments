@@ -14,7 +14,7 @@ export function App() {
 
   return (
     <main style={{ fontFamily: 'Segoe UI, system-ui, sans-serif', padding: 24 }}>
-      <h1>Loudest Moments</h1>
+      <h1>Moments</h1>
       <p>Scaffold (M0). Queue, run, swipe and settings screens come after Phase 0 tests 1 and 2.</p>
       <p>
         Served from <code>{window.location.origin}</code> · analyzer v{ANALYZER_VERSION}

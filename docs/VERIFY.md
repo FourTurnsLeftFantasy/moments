@@ -1,10 +1,10 @@
 # Verify
 
-Start: `npm install` then `npm run dev` at the repo root. It prints `[swipe] http://localhost:5180/` and opens the Electron window "Loudest Moments" (served from `http://localhost:5173/`). Ctrl+C closes both and frees port 5180. `npm run build` at the root checks that `index.html` exists, then builds the desktop app.
+Start: `npm install` then `npm run dev` at the repo root. It prints `[swipe] http://localhost:5180/` and opens the Electron window "Moments" (served from `http://localhost:5173/`). Ctrl+C closes both and frees port 5180. `npm run build` at the root checks that `index.html` exists, then builds the desktop app.
 
 - Swipe page: `http://localhost:5180/` in a browser while `npm run dev` runs shows the swipe page (the root `index.html`). Other paths return 404.
 
-- Desktop app window: the window shows the heading "Loudest Moments", "Scaffold (M0)…" and "Served from http://localhost:5173 · analyzer v…". The terminal prints `[main] window loaded url=http://localhost:5173/`.
+- Desktop app window: the window shows the heading "Moments", "Scaffold (M0)…" and "Served from http://localhost:5173 · analyzer v…". The terminal prints `[main] window loaded url=http://localhost:5173/`.
 - Player test screen: `npm run phase0:player -w apps/desktop` opens a window headed "Phase 0 test 2: embedded player" with a text box, a "Start" button and a results table.
 - Desktop checks: `npm run typecheck -w apps/desktop` exits 0; `npm run build -w apps/desktop` exits 0 and creates `apps/desktop/dist` and `apps/desktop/dist-electron/main.cjs`.
 - Desktop files: `git ls-files apps/desktop` lists nothing under node_modules, dist, dist-electron or public/models.
@@ -16,6 +16,6 @@ Start: `npm install` then `npm run dev` at the repo root. It prints `[swipe] htt
 - Fixtures: `npm run fixtures` prints "wrote fixtures/..." for bursts.wav, flat.wav, music.wav, tone-test.wav and expected.json. Afterwards `git status` shows none of those files (nor tone-test.mp4).
 - Ignore rules: `git check-ignore -v node_modules dist-electron logs/x.log fixtures/x.wav fixtures/x.mp4 fixtures/expected.json apps/desktop/public/models/x` prints a rule for each path.
 - No `phase2-swipe` folder exists in the repo; the sample deck lives in `scripts/sample-deck.json`.
-- Swipe page: `index.html` and `.nojekyll` are unchanged by this job.
+- Swipe page name: with no deck the page heading and browser tab read "Moments"; a deck with no name shows "Moments" and Share my keeps starts with "Moments: my keeps". A deck opened earlier still shows its Keep and Archive choices (storage keys are unchanged).
 
 - Docs: `docs/` holds BUILD_PLAN.md, progress.md and phase0-results.md (copies of the old repo files; progress.md ends with a 2026-12-20 entry about the move). `CLAUDE.md` at the root has Never do, Always do, Commands (`npm run dev`, `npm test`, `npm run build`, `npm run dist` from the repo root). README.md lists apps/desktop, packages/analyzer, packages/shared, fixtures, scripts, tests, docs and the root index.html.
