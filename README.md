@@ -8,6 +8,7 @@ The page loads nothing from the internet except the YouTube player. Decks travel
 
 The repo is an npm-workspaces monorepo. Run `npm install` at the root. Workspaces live in `apps/*` and `packages/*`. The swipe page stays at the root as `index.html`.
 
+- `apps/desktop`: the Electron desktop app (copied from the old loudest-moments repo). Run from the repo root: `npm run dev -w apps/desktop` opens the window; `npm run phase0:player -w apps/desktop` opens the player test screen (other tests: `phase0:capture`, `phase0:scan`, `phase0:keywords`); `npm run typecheck -w apps/desktop` and `npm run build -w apps/desktop` check and build it (output in `apps/desktop/dist` and `apps/desktop/dist-electron/main.cjs`). It has its own `index.html`; the Whisper and Vosk models go in `apps/desktop/public/models/` (not kept in git).
 - `packages/analyzer` (`@loudest/analyzer`): loudness analysis and moment picking.
 - `packages/shared` (`@loudest/shared`): shared types and the deck link format.
 - `fixtures/synth.mts`: synthesised test audio. `npm run fixtures` writes the wav files and `expected.json` (not kept in git).
