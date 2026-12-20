@@ -9,3 +9,4 @@ export type VideoStatus = 'queued' | 'playing' | 'done' | 'skipped' | 'error';
 export const LOCAL_HOSTS = ['localhost', '127.0.0.1'] as const;
 
 export * from './deck';
+export * from './feedback';
