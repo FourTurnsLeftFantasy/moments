@@ -9,10 +9,13 @@ import { ROOT } from './helpers';
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const block = html.match(/\/\* feedback \*\/([\s\S]*?)\/\* end-feedback \*\//)?.[1] ?? '';
 
-const REASONS = ['good moment', 'too quiet', 'nothing happens', 'cut off', 'wrong label', 'duplicate', 'other'];
+const REASONS = {
+  keep: ['Funny', 'Hype', 'Crazy play', 'Chill', 'Good talk'],
+  archive: ['Boring', 'Too loud', 'Cut off', 'No context', 'Seen it'],
+};
 
 interface Api {
-  REASONS: string[];
+  REASONS: { keep: string[]; archive: string[] };
   buildFeedback: (deck: unknown, decisions: unknown[], reasons: Record<string, string>) => any;
   feedbackFileName: (name: string, date: Date) => string;
 }

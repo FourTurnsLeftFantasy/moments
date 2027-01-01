@@ -16,7 +16,7 @@ On Ashton's Windows laptop, `npm run dev` opens both parts at once.
 
 ## Is it healthy?
 
-`npm test` ends with no failures (49 tests in 10 files on 2027-01-01). One file compares loudness with ffmpeg, and is skipped if ffmpeg is missing.
+`npm test` ends with no failures (70 tests in 11 files on 2027-01-01). One file compares loudness with ffmpeg, and is skipped if ffmpeg is missing. `why-taps.test.ts` uses the swipe page in Chrome or Edge, and is skipped if neither is installed (never on GitHub). `CHROME_BIN` points it at another copy.
 
 ## Use it
 
@@ -24,7 +24,7 @@ Swipe page:
 
 - **No deck:** says "No deck yet" and offers "Choose deck file".
 - **Keep or archive:** press "Keep →" or "← Archive", the arrow keys, or drag the panel under the video. The count at the top goes up, and "Keeps" counts only the kept ones.
-- **Say why:** after a choice, "Why? (optional)" shows 7 chips. A tapped chip turns blue. Tapping it again clears it.
+- **Say why:** after a choice, "Why? (optional)" shows 5 words under the buttons. Keep: Funny, Hype, Crazy play, Chill, Good talk. Archive: Boring, Too loud, Cut off, No context, Seen it. A tapped word turns blue. Tapping it again clears it. The video stays the same size, and the title, time and "Swipe here" strip stay in full view.
 - **Undo:** the last clip comes back and the count drops.
 - **Reload:** choices are still there.
 - **Finish:** after the last clip the page lists Keeps and Archive, with "Share my keeps" and "Save feedback". Save feedback downloads `moments-feedback-<deck>-<date>.json`, one entry per clip.
