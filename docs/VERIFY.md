@@ -1,23 +1,51 @@
-# Verify
+# How to check Moments
 
-Start: `npm install` then `npm run dev` at the repo root. It prints `[swipe] http://localhost:5180/` and opens the Electron window "Moments" (served from `http://localhost:5173/`). Ctrl+C closes both and frees port 5180. `npm run build` at the root checks that `index.html` exists, then builds the desktop app.
+Two parts: the **swipe page** (`index.html`, a web page) and the **desktop app** (`apps/desktop`, Windows, Electron). Run everything from the repo root. Keep photos outside the repo, here `/tmp/proof`.
 
-- Swipe page: `http://localhost:5180/` in a browser while `npm run dev` runs shows the swipe page (the root `index.html`). Other paths return 404.
+**Can't be checked on the cloud machine (Linux, no YouTube or Twitch):** real playback, sound capture, scans, the Windows installer, a real iPad. Mark those `unchecked` and say why. They need Ashton's laptop or iPad.
 
-- Desktop app window: the window shows the heading "Moments", "Scaffold (M0)…" and "Served from http://localhost:5173 · analyzer v…". The terminal prints `[main] window loaded url=http://localhost:5173/`.
-- Player test screen: `npm run phase0:player -w apps/desktop` opens a window headed "Phase 0 test 2: embedded player" with a text box, a "Start" button and a results table.
-- Desktop checks: `npm run typecheck -w apps/desktop` exits 0; `npm run build -w apps/desktop` exits 0 and creates `apps/desktop/dist` and `apps/desktop/dist-electron/main.cjs`.
-- Desktop files: `git ls-files apps/desktop` lists nothing under node_modules, dist, dist-electron or public/models.
+## Start
 
-- Tests: `npm test` at the root exits 0 and reports "Test Files  10 passed (10)" (tests/ allowlist, deck, reasons, ebur128, phase0-levels, purity, plus the 3 analyzer test files and packages/shared/src/feedback.test.ts). ebur128 shows as skipped if ffmpeg is not installed. Adding `fetch('https://example.com')` to `index.html` makes allowlist.test.ts fail; adding `import fs from 'node:fs'` to a file in `packages/analyzer/src` makes purity.test.ts fail (remove each after checking).
-- Workspace root: run `npm install` at the repo root. It finishes with no error.
-- Linked packages: `npm ls @loudest/analyzer @loudest/shared` lists both as `-> ./packages/...` (linked workspaces).
-- Feedback format: `npx vitest run packages/shared/src/feedback.test.ts` passes 4 tests (round trip of a kept YouTube and a dropped `tw:` clip, rejects a deck or `{}` with "Not a Moments feedback file", cuts a reason to 200 characters, clip key `abc@13`).- Share link: `npm run deck` with no arguments prints one line starting `https://fourturnsleftfantasy.github.io/moments/#d=`. Paste it in a browser to see the sample deck (10 cards).
-- Fixtures: `npm run fixtures` prints "wrote fixtures/..." for bursts.wav, flat.wav, music.wav, tone-test.wav and expected.json. Afterwards `git status` shows none of those files (nor tone-test.mp4).
-- Ignore rules: `git check-ignore -v node_modules dist-electron logs/x.log fixtures/x.wav fixtures/x.mp4 fixtures/expected.json apps/desktop/public/models/x` prints a rule for each path.
-- No `phase2-swipe` folder exists in the repo; the sample deck lives in `scripts/sample-deck.json`.
-- Reason chips: open a deck (run `npm run deck` for the sample link) and press Archive or Keep →. Under the buttons a row appears reading `Archived "<title>". Why? (optional)` with chips good moment, too quiet, nothing happens, cut off, wrong label, duplicate, other. Tap one and it turns blue (tap again to clear). Pressing → without a chip moves on and leaves the reason empty. Taps work in Safari's iPad view.
-- Save feedback: after the last clip the done screen shows "Share my keeps" and "Save feedback" side by side. "Save feedback" downloads `moments-feedback-<deck name>-<date>.json` with `kind` "moments-feedback" and one entry per decided clip (id, start, label, verdict keep or drop, reason). "Share my keeps" gives the same list as before.
-- Swipe page name: with no deck the page heading and browser tab read "Moments"; a deck with no name shows "Moments" and Share my keeps starts with "Moments: my keeps". A deck opened earlier still shows its Keep and Archive choices (storage keys are unchanged).
+1. `npm ci`
+2. Swipe page: `node scripts/serve-swipe.mjs & echo $! > /tmp/swipe.pid`. Ready when it prints `[swipe] http://localhost:5180/`. For a second copy, put `SWIPE_PORT=5181` in front of this and of the photo command.
+3. Desktop app: `npm run build`. Ready when it ends with `Done`. The built app uses port 47615, so run only one at a time.
 
-- Docs: `docs/` holds BUILD_PLAN.md, progress.md and phase0-results.md (copies of the old repo files; progress.md ends with a 2026-12-20 entry about the move). `CLAUDE.md` at the root has Never do, Always do, Commands (`npm run dev`, `npm test`, `npm run build`, `npm run dist` from the repo root). README.md lists apps/desktop, packages/analyzer, packages/shared, fixtures, scripts, tests, docs and the root index.html.
+Every browser run starts with empty data. For a deck to swipe, `npm run deck` prints a sample link with 10 clips. Use the part from `#` on, after `http://localhost:5180/`.
+
+On Ashton's Windows laptop, `npm run dev` opens both parts at once.
+
+## Is it healthy?
+
+`npm test` ends with no failures (49 tests in 10 files on 2027-01-01). One file compares loudness with ffmpeg, and is skipped if ffmpeg is missing.
+
+## Use it
+
+Swipe page:
+
+- **No deck:** says "No deck yet" and offers "Choose deck file".
+- **Keep or archive:** press "Keep →" or "← Archive", the arrow keys, or drag the panel under the video. The count at the top goes up, and "Keeps" counts only the kept ones.
+- **Say why:** after a choice, "Why? (optional)" shows 7 chips. A tapped chip turns blue. Tapping it again clears it.
+- **Undo:** the last clip comes back and the count drops.
+- **Reload:** choices are still there.
+- **Finish:** after the last clip the page lists Keeps and Archive, with "Share my keeps" and "Save feedback". Save feedback downloads `moments-feedback-<deck>-<date>.json`, one entry per clip.
+
+Desktop app: today it only shows the heading "Moments" and "Scaffold (M0)". The scanning screens are test pages that need real video.
+
+## Photograph it
+
+- Swipe page: `node scripts/check-photos.cjs swipe /tmp/proof`. Does everything above except dragging, no-chip and chip clearing, and saves 7 photos and a video.
+- Desktop app: `xvfb-run -a node scripts/check-photos.cjs desktop /tmp/proof`
+
+Each line says `ok` or `WRONG`. Any `WRONG` is a failure. Look at the photos too. For a new feature, copy the script outside the repo and change the steps.
+
+## Stop
+
+`kill $(cat /tmp/swipe.pid)`. The desktop app closes itself. Photos stay.
+
+## Traps
+
+- A black video or "This clip can't play here" is normal on the cloud machine, because YouTube is blocked there. Everything else still works.
+- `npm run dev` stops on the cloud machine, because Electron won't run as root without `--no-sandbox`. Use the commands above.
+- Opening a deck link in a tab that already has the page open changes nothing until you reload.
+- `ELECTRON_RUN_AS_NODE=1` (set in VS Code terminals) stops the window from opening. Clear it first.
+- Two tests guard the rules: a new web address in the code fails `allowlist.test.ts`, and a Node or Electron import in `packages/analyzer` fails `purity.test.ts`.
