@@ -1,0 +1,69 @@
+# The safety alarm. Tests every change. If failed work lands on the working copy or the real
+# version, it puts the files back to the last version that passed and opens an issue.
+name: Safety alarm
+on:
+  pull_request:
+  push:
+    branches: [main, working]
+permissions:
+  contents: read
+concurrency:
+  group: alarm-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # One retry, so a hiccup doesn't undo good work.
+      - run: timeout 15m bash .github/run-tests.sh || timeout 15m bash .github/run-tests.sh
+  alarm:
+    needs: test
+    if: always() && github.event_name == 'push' && needs.test.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      BRANCH: ${{ github.ref_name }}
+      BAD: ${{ github.sha }}
+      RESULT: ${{ needs.test.result }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          outcome=not-tested
+          if [ "$RESULT" = failure ]; then
+            good=$(gh api "repos/$REPO/actions/workflows/alarm.yml/runs?branch=$BRANCH&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""' || true)
+            outcome=$(bash .github/undo.sh "$BRANCH" "$BAD" "$good" | tail -n 1)
+          fi
+          place="working copy"; [ "$BRANCH" = main ] && place="real version"
+          case "$outcome" in
+            undone*) title="Alarm: failed work was undone in the $place"
+              body="The tests failed, so the $place is back to the last version that passed. Nothing was lost.
+
+          For the builder: start a new branch and run \`git revert ${outcome#undone }\` before fixing it." ;;
+            newer-work) title="Alarm: failed work in the $place, newer work is being tested"
+              body="The tests failed, but newer work had already landed. That work's own test decides what happens next." ;;
+            no-good-version) title="Alarm: the $place is failing its tests"
+              body="The tests failed and there is no earlier passing version to go back to. It needs a fix." ;;
+            not-tested) title="Alarm: the tests didn't finish on the $place"
+              body="The tests were stopped before they gave an answer, so nothing was undone. Someone needs to look." ;;
+            *) title="Alarm: failed work is still in the $place"
+              body="The tests failed and the automatic undo didn't work. It needs a fix now." ;;
+          esac
+          gh issue create --repo "$REPO" --title "$title" --assignee "$OWNER" --body "$body
+
+          [What happened]($RUN) at $BAD" || gh issue create --repo "$REPO" --title "$title" --body "$body
+
+          [What happened]($RUN) at $BAD"
