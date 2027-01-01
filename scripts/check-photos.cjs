@@ -35,7 +35,7 @@ async function swipe() {
   await step('1-deck', '0 of 10, keeps 0');
   await button('Keep this clip').click();
   await page.waitForTimeout(600);
-  await button('good moment').click();
+  await button('Funny').click();
   await step('2-kept', '1 of 10, keeps 1');
   await button('Archive this clip').click();
   await step('3-archived', '2 of 10, keeps 1');
@@ -47,7 +47,7 @@ async function swipe() {
   await step('6-done', '10 of 10, keeps 1');
   const [download] = await Promise.all([page.waitForEvent('download'), button('Save feedback').click()]);
   const { entries } = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
-  expect('feedback file', `${entries.length} clips, ${entries.filter((e) => e.verdict === 'keep').length} kept, ${entries[0].reason}`, '10 clips, 1 kept, good moment');
+  expect('feedback file', `${entries.length} clips, ${entries.filter((e) => e.verdict === 'keep').length} kept, ${entries[0].reason}`, '10 clips, 1 kept, Funny');
   await context.close();
   await browser.close();
 }

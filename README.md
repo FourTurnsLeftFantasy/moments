@@ -1,6 +1,6 @@
 # Moments
 
-A single-page swipe deck. Open a deck link you were sent, swipe through the clips, and share your keeps. After each Keep or Archive it offers optional reason chips (good moment, too quiet, nothing happens, cut off, wrong label, duplicate, other). The done screen has a "Save feedback" button that downloads `moments-feedback-<deck name>-<date>.json` (kind `moments-feedback`, one entry per decided clip) for the scanner to learn from.
+A single-page swipe deck. Open a deck link you were sent, swipe through the clips, and share your keeps. After each Keep or Archive it offers an optional tap to say why: Funny, Hype, Crazy play, Chill or Good talk for a keep, and Boring, Too loud, Cut off, No context or Seen it for an archive. The done screen has a "Save feedback" button that downloads `moments-feedback-<deck name>-<date>.json` (kind `moments-feedback`, one entry per decided clip) for the scanner to learn from.
 
 The page loads nothing from the internet except the YouTube player. Decks travel in the link itself (after the `#`), are never sent to this host, and choices are stored only on your own device.
 
